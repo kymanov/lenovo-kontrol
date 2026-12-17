@@ -29,8 +29,7 @@ from urllib.parse import parse_qs, urlparse
 BASE = os.path.dirname(os.path.abspath(__file__))
 AGENT_DIR = os.path.join(os.path.dirname(BASE), "agent")
 STATIC_DIR = os.path.join(BASE, "static")
-CONFIG_PATH = os.path.join(BASE, "config.json")
-DB_PATH = os.path.join(BASE, "lenovo_control.db")
+DATA_DIR = BASE                 # --data ile değiştirilebilir (config.json ve veritabanı burada durur)
 
 REPORT_INTERVAL = 30          # ajan kaç saniyede bir rapor gönderir
 OFFLINE_AFTER = 100           # bu kadar saniye ses gelmezse "kapalı" say
@@ -49,9 +48,9 @@ COMMAND_TYPES = {
 
 # --------------------------------------------------------------------------- config
 
-def load_config():
-    if os.path.exists(CONFIG_PATH):
-        with open(CONFIG_PATH, encoding="utf-8") as f:
+def load_config(config_path):
+    if os.path.exists(config_path):
+        with open(config_path, encoding="utf-8") as f:
             cfg = json.load(f)
     else:
         cfg = {}
@@ -68,10 +67,10 @@ def load_config():
             changed = True
         cfg.setdefault(k, v)
     if changed:
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        with open(config_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2, ensure_ascii=False)
         try:
-            os.chmod(CONFIG_PATH, 0o600)
+            os.chmod(config_path, 0o600)
         except OSError:
             pass
     return cfg
@@ -620,11 +619,13 @@ def main():
     ap = argparse.ArgumentParser(description="Lenovo Kontrol sunucusu")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--db", default=DB_PATH)
+    ap.add_argument("--data", default=DATA_DIR, help="config.json ve veritabanının klasörü")
     a = ap.parse_args()
 
-    cfg = load_config()
-    db = DB(a.db)
+    os.makedirs(a.data, exist_ok=True)
+    config_path = os.path.join(a.data, "config.json")
+    cfg = load_config(config_path)
+    db = DB(os.path.join(a.data, "lenovo_control.db"))
     db.prune()
     Handler.db = db
     Handler.cfg = cfg
@@ -641,7 +642,7 @@ def main():
     httpd = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"Lenovo Kontrol sunucusu çalışıyor: http://{a.host}:{a.port}/")
     print(f"  Panel kullanıcı adı : {cfg['admin_user']}")
-    print(f"  Panel şifresi       : {cfg['admin_password']}   (değiştirmek için {CONFIG_PATH})")
+    print(f"  Panel şifresi       : {cfg['admin_password']}   (değiştirmek için {config_path})")
     print("  Durdurmak için Ctrl+C")
     try:
         httpd.serve_forever()
