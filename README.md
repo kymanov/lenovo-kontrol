@@ -31,11 +31,24 @@
 
 ## 1. Ana bilgisayara sunucuyu kurma
 
-Gereken tek şey **Python 3.9+**. Ek paket gerekmez. Ana bilgisayar Linux ya da Windows olabilir.
+Gereken tek şey **Python 3.9+**. Ek paket gerekmez.
 
+### Ana bilgisayar Windows ise (önerilen yol)
+1. Python'u kurun: https://www.python.org/downloads/. Kurulumda **"Add python.exe to PATH"** seçeneğini işaretleyin. Alternatif olarak komut satırında `winget install Python.Python.3.12` çalıştırabilirsiniz.
+2. Bu proje klasörünü ana bilgisayara kopyalayın, örneğin `C:\LenovoKontrol`. GitHub'dan zip olarak da indirebilirsiniz.
+3. `server\KUR-SUNUCU.bat` → sağ tık → **Yönetici olarak çalıştır**. Betik şunları yapar:
+   - güvenlik duvarında 8765 portunu yerel ağa açar,
+   - sunucuyu, bilgisayar her açıldığında arka planda kendiliğinden başlayacak şekilde kurar,
+   - panel adresini ve şifresini ekrana yazar.
+4. Tarayıcıda panel adresini açın.
+
+Kalıcı kurulum yerine elle denemek isterseniz `server\BASLAT.bat` dosyasına çift tıklayın. Sunucu, pencere açık kaldığı sürece çalışır.
+Sunucu günlüğü: `server\server.log`
+
+### Ana bilgisayar Linux ise
 ```bash
 cd server
-python3 server.py            # Windows'ta: py server.py
+python3 server.py
 ```
 
 İlk çalıştırmada `server/config.json` oluşturulur ve ekrana panel kullanıcı adı ile şifresi yazılır:
@@ -48,9 +61,7 @@ python3 server.py            # Windows'ta: py server.py
 
 Panel: `http://<ana-bilgisayar-ip>:8765/`
 
-**Güvenlik duvarı:** 8765 numaralı TCP portuna yerel ağdan gelen bağlantılara izin verin.
-- Linux (ufw): `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`
-- Windows: `netsh advfirewall firewall add rule name="Lenovo Kontrol" dir=in action=allow protocol=TCP localport=8765`
+**Güvenlik duvarı (Linux):** `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`
 
 **Sunucuyu kalıcı çalıştırma (Linux, systemd):** `/etc/systemd/system/lenovo-kontrol.service`
 ```ini
@@ -68,8 +79,6 @@ User=KULLANICI
 WantedBy=multi-user.target
 ```
 `sudo systemctl enable --now lenovo-kontrol`
-
-Windows'ta ana bilgisayar açılınca başlaması için Görev Zamanlayıcı'da "Bilgisayar başladığında" tetikleyicisiyle `py C:\...\server\server.py` görevini oluşturun.
 
 > Ana bilgisayara sabit bir IP verin (modemden DHCP rezervasyonu yaparak). Ajanlar bu adrese bağlanır.
 
