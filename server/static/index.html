@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lenovo Kontrol</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#fff; --line:#e3e5e9; --text:#1d2129; --muted:#6b7280; --soft:#f0f2f5;
+  --accent:#2457d6; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --off:#9ca3af;
+  --radius:10px; --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
+button:hover{border-color:#c5c9d0;background:#fafbfc}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#1d48b5}
+button.danger{color:var(--bad)}
+button.danger:hover{background:#fef2f2;border-color:#fca5a5}
+button.small{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfd0fb;border-color:var(--accent)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+nav{display:flex;gap:4px}
+nav button{border:none;background:none;padding:7px 12px;color:var(--muted);border-radius:8px}
+nav button.on{background:var(--soft);color:var(--text);font-weight:600}
+.spacer{flex:1}
+.stamp{color:var(--muted);font-size:12px}
+main{padding:18px 20px 80px;max-width:1500px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow);cursor:pointer}
+.stat.on{outline:2px solid var(--accent)}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.toolbar input[type=search]{min-width:240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;position:relative;transition:border-color .15s}
+.card:hover{border-color:#b9c3d6}
+.card.sel{outline:2px solid var(--accent)}
+.card.offline{opacity:.72}
+.card .top{display:flex;align-items:center;gap:8px}
+.card .name{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card input[type=checkbox]{margin-left:auto;width:16px;height:16px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--off)}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.row{display:flex;gap:10px;align-items:center;margin-top:8px}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:6px}
+.kv .k{color:var(--muted)}
+.meter{height:6px;background:var(--soft);border-radius:4px;overflow:hidden;flex:1}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.meter i.warn{background:var(--warn)} .meter i.bad{background:var(--bad)}
+.remote{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.rbox{background:var(--soft);border-radius:8px;padding:6px 8px;font-size:12px}
+.rbox .t{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.rbox .t span:last-child{overflow:hidden;text-overflow:ellipsis}
+.rbox .id{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--text);display:flex;align-items:center;gap:4px;margin-top:2px;min-height:20px}
+.copy{border:none;background:none;padding:0 2px;color:var(--muted);font-size:12px}
+.copy:hover{color:var(--accent);background:none}
+.active{font-size:12px;margin-top:8px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.active b{color:var(--text);font-weight:600}
+.badge{font-size:11px;padding:1px 7px;border-radius:10px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.badge.ok{background:#dcfce7;color:#166534} .badge.warn{background:#fef3c7;color:#92400e} .badge.bad{background:#fee2e2;color:#991b1b}
+.bulk{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#111827;color:#fff;border-radius:12px;padding:8px 10px;display:flex;gap:6px;align-items:center;box-shadow:0 8px 30px rgba(0,0,0,.25);z-index:20;flex-wrap:wrap;max-width:96vw}
+.bulk button{background:#1f2937;border-color:#374151;color:#fff}
+.bulk button:hover{background:#374151}
+.bulk span{padding:0 8px;font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;cursor:pointer;user-select:none;white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafbfc}
+.bars .b{display:grid;grid-template-columns:minmax(120px,260px) 1fr 90px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.bars .b .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars .b .v{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.bars .meter{height:10px}
+.bars .meter i{background:var(--accent)}
+.drawer-bg{position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:30}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(980px,100vw);background:var(--bg);z-index:31;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.drawer .head{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:10px}
+.drawer .head h2{margin:0;font-size:17px}
+.drawer .tabs{background:var(--panel);border-bottom:1px solid var(--line);padding:0 12px;display:flex;gap:2px;overflow-x:auto}
+.drawer .tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:9px 12px;color:var(--muted)}
+.drawer .tabs button.on{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.drawer .body{flex:1;overflow:auto;padding:16px 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.info td:first-child{color:var(--muted);width:42%}
+.cmds{display:flex;flex-wrap:wrap;gap:8px}
+.muted{color:var(--muted)}
+.empty{color:var(--muted);padding:30px;text-align:center}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.scroll{max-height:520px;overflow:auto}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:8px 16px;border-radius:8px;z-index:50;font-size:13px}
+dialog{border:none;border-radius:12px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.3);min-width:340px;max-width:92vw}
+dialog::backdrop{background:rgba(17,24,39,.4)}
+dialog h3{margin:0 0 12px}
+dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+dialog input,dialog textarea{width:100%}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.chart svg{width:100%;height:220px;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.steps li{margin-bottom:10px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lenovo Kontrol</h1>
+  <nav>
+    <button data-view="pcs" class="on">Bilgisayarlar</button>
+    <button data-view="usage">Kullanım raporu</button>
+    <button data-view="setup">Kurulum</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="stamp" id="stamp">yükleniyor…</span>
+</header>
+
+<main>
+  <section id="view-pcs">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Ara: bilgisayar, kullanıcı, program, IP…">
+      <select id="sort">
+        <option value="name">Ada göre</option>
+        <option value="status">Duruma göre</option>
+        <option value="battery">Bataryaya göre</option>
+        <option value="active">Bugünkü kullanıma göre</option>
+      </select>
+      <label class="muted"><input type="checkbox" id="selall"> Tümünü seç</label>
+      <div class="spacer"></div>
+      <span class="muted" id="topapps-label"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Bugün en çok kullanılan programlar (tüm bilgisayarlar)</h3>
+      <div class="bars" id="topapps"></div>
+    </div>
+  </section>
+
+  <section id="view-usage" hidden>
+    <div class="toolbar">
+      <select id="u-pc"><option value="">Tüm bilgisayarlar</option></select>
+      <input type="date" id="u-from"> – <input type="date" id="u-to">
+      <button data-range="0">Bugün</button>
+      <button data-range="1">Dün</button>
+      <button data-range="7">Son 7 gün</button>
+      <button data-range="30">Son 30 gün</button>
+      <div class="spacer"></div>
+      <button id="u-csv">CSV indir</button>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>Programlar (ön planda kullanım süresi)</h3><div class="bars scroll" id="u-apps"></div></div>
+      <div>
+        <div class="panel"><h3>Günlük aktif süre</h3><div class="bars" id="u-days"></div></div>
+        <div class="panel"><h3>Bilgisayar başına</h3><div id="u-perpc"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-setup" hidden>
+    <div class="panel">
+      <h3>Bir bilgisayara ajan kurma</h3>
+      <ol class="steps">
+        <li>Lenovo bilgisayara <b>TeamViewer</b> (tam sürüm) ve <b>UltraViewer</b> kurulu olsun.</li>
+        <li>Paketi indirin: <a id="dl" href="/download/LenovoKontrol.zip"><button class="primary">LenovoKontrol.zip indir</button></a>
+          <div class="muted" style="margin-top:6px">Paket şu sunucu adresiyle hazırlanır: <code id="srv"></code>. Ajanlar bu adrese bağlanır; ana bilgisayarın ağdaki IP adresi olmalı (localhost olmamalı).
+          Farklıysa: <input id="srv-in" size="32" placeholder="http://192.168.1.115:8765"> <button id="srv-set" class="small">Bu adresle indir</button></div></li>
+        <li>Zip'i bilgisayarda açın, <code>KUR.bat</code> dosyasına sağ tıklayıp <b>Yönetici olarak çalıştır</b>.</li>
+        <li>Bilgisayar 1 dakika içinde <b>Bilgisayarlar</b> sekmesinde görünür. Program kullanım ölçümü için bir kez oturumu kapatıp açın.</li>
+        <li><b>Onaysız bağlantı için (her bilgisayarda bir kez):</b>
+          <ul>
+            <li>TeamViewer → Ekstralar → Seçenekler → Güvenlik → <i>Kişisel parola</i> belirleyin (ya da cihazı TeamViewer hesabınıza atayıp "Kolay erişim"i açın).</li>
+            <li>UltraViewer → Ayarlar → <i>Sabit parola</i> belirleyin / "Bağlantıları otomatik kabul et" seçeneğini açın.</li>
+          </ul></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3>Ajan anahtarı</h3>
+      <p class="muted">Elle kurulum yapacaksanız: <code>install.ps1 -Server &lt;adres&gt; -Token &lt;anahtar&gt;</code></p>
+      <code id="tok">—</code> <button class="small" id="tok-copy">Kopyala</button>
+    </div>
+  </section>
+</main>
+
+<div id="bulk" class="bulk" hidden></div>
+<div id="drawer-root"></div>
+
+<dialog id="dlg"></dialog>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const S = { data: null, filter: "all", selected: new Set(), detail: null, detailTab: "general", procSort: "mem_mb", procDesc: true, procQ: "" };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).error || m; } catch (_) {} throw new Error(m); }
+  return r.json();
+}
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+function dur(s) {
+  s = Math.round(s || 0);
+  if (s < 60) return s + " sn";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} sa ${m} dk` : `${m} dk`;
+}
+function ago(ts) {
+  if (!ts) return "—";
+  const s = Date.now() / 1000 - ts;
+  if (s < 60) return "az önce";
+  if (s < 3600) return Math.floor(s / 60) + " dk önce";
+  if (s < 86400) return Math.floor(s / 3600) + " sa önce";
+  return Math.floor(s / 86400) + " gün önce";
+}
+function dt(ts) { return ts ? new Date(ts * 1000).toLocaleString("tr-TR") : "—"; }
+function hm(ts) { return ts ? new Date(ts * 1000).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "—"; }
+function ymd(d) { return d.toLocaleDateString("sv-SE"); }
+function name(p) { return p.alias || p.hostname || p.id; }
+function copy(text) { navigator.clipboard?.writeText(text).then(() => toast("Kopyalandı: " + text), () => toast(text)); }
+
+/* ---------------- sağlık / durum ---------------- */
+function battClass(b) {
+  if (!b || !b.present) return "";
+  if (b.percent <= 15 && !b.plugged) return "bad";
+  if (b.percent <= 30 && !b.plugged) return "warn";
+  return "";
+}
+function remoteState(r) {
+  if (!r || !r.installed) return { cls: "bad", txt: "Yok" };
+  if (r.running) return { cls: "ok", txt: "Açık" };
+  return { cls: "warn", txt: "Kapalı" };
+}
+function problems(p) {
+  const out = [];
+  if (!p.online) return out;
+  if (remoteState(p.tv).cls !== "ok") out.push("TeamViewer");
+  if (remoteState(p.uv).cls !== "ok") out.push("UltraViewer");
+  return out;
+}
+
+/* ---------------- ana liste ---------------- */
+async function loadOverview() {
+  try {
+    S.data = await api("/api/overview");
+    $("#stamp").textContent = "Güncellendi " + new Date().toLocaleTimeString("tr-TR");
+    renderStats(); renderGrid(); renderTopApps();
+    fillPcSelect();
+    if (S.detail) loadDetail(S.detail.id, true);
+  } catch (e) {
+    $("#stamp").textContent = "Bağlantı hatası: " + e.message;
+  }
+}
+
+function renderStats() {
+  const pcs = S.data.pcs;
+  const on = pcs.filter(p => p.online);
+  const lowBatt = on.filter(p => battClass(p.battery));
+  const prob = on.filter(p => problems(p).length);
+  const worn = pcs.filter(p => p.battery?.health_pct && p.battery.health_pct < 70);
+  const items = [
+    ["all", pcs.length, "Toplam bilgisayar"],
+    ["online", on.length, "Açık"],
+    ["offline", pcs.length - on.length, "Kapalı / ulaşılamıyor"],
+    ["remote", prob.length, "TeamViewer/UltraViewer sorunu"],
+    ["battery", lowBatt.length, "Düşük batarya"],
+    ["worn", worn.length, "Yıpranmış batarya (<%70)"],
+  ];
+  $("#stats").innerHTML = items.map(([k, n, l]) =>
+    `<div class="stat ${S.filter === k ? "on" : ""}" data-f="${k}"><b>${n}</b><span>${l}</span></div>`).join("");
+  $$("#stats .stat").forEach(el => el.onclick = () => { S.filter = el.dataset.f; renderStats(); renderGrid(); });
+}
+
+function filteredPcs() {
+  const q = $("#q").value.trim().toLocaleLowerCase("tr");
+  let pcs = S.data.pcs.filter(p => {
+    switch (S.filter) {
+      case "online": return p.online;
+      case "offline": return !p.online;
+      case "remote": return p.online && problems(p).length;
+      case "battery": return p.online && battClass(p.battery);
+      case "worn": return p.battery?.health_pct && p.battery.health_pct < 70;
+    }
+    return true;
+  });
+  if (q) pcs = pcs.filter(p => [p.alias, p.hostname, p.user, p.ip, p.model, p.note, p.active?.app, p.active?.title, p.tv?.id, p.uv?.id]
+    .some(v => String(v || "").toLocaleLowerCase("tr").includes(q)));
+  const sort = $("#sort").value;
+  const cmp = {
+    name: (a, b) => name(a).localeCompare(name(b), "tr", { numeric: true }),
+    status: (a, b) => (b.online - a.online) || (problems(b).length - problems(a).length),
+    battery: (a, b) => (a.battery?.percent ?? 999) - (b.battery?.percent ?? 999),
+    active: (a, b) => (b.today_active || 0) - (a.today_active || 0),
+  }[sort];
+  return pcs.sort(cmp);
+}
+
+function remoteBox(label, r) {
+  const st = remoteState(r);
+  const id = r?.id ? String(r.id).replace(/(\d{3})(?=\d)/g, "$1 ") : "";
+  return `<div class="rbox"><div class="t"><span class="dot ${st.cls}"></span>${label} <span style="margin-left:auto">${st.txt}</span></div>
+    <div class="id">${id ? `${esc(id)} <button class="copy" data-copy="${esc(r.id)}" title="Kopyala">⧉</button>` : '<span class="muted">ID yok</span>'}</div></div>`;
+}
+
+function renderGrid() {
+  const pcs = filteredPcs();
+  const pend = S.data.pending || {};
+  $("#grid").innerHTML = pcs.length ? pcs.map(p => {
+    const b = p.battery || {};
+    const bc = battClass(b);
+    const pct = b.present ? b.percent : null;
+    const prob = problems(p);
+    const dotCls = !p.online ? "" : prob.length ? "warn" : "ok";
+    const act = p.active || {};
+    const idle = act.idle_s >= 120;
+    return `<div class="card ${p.online ? "" : "offline"} ${S.selected.has(p.id) ? "sel" : ""}" data-id="${esc(p.id)}">
+      <div class="top"><span class="dot ${dotCls}"></span>
+        <div style="min-width:0"><div class="name">${esc(name(p))}</div>
+        <div class="sub">${esc(p.user || "oturum yok")} · ${esc(p.ip || "")} ${p.alias ? "· " + esc(p.hostname) : ""}</div></div>
+        <input type="checkbox" data-sel="${esc(p.id)}" ${S.selected.has(p.id) ? "checked" : ""} title="Seç"></div>
+      ${p.online ? "" : `<div class="kv"><span class="k">Son görülme</span><span>${ago(p.last_seen)}</span></div>`}
+      <div class="row">
+        <span class="muted" style="width:58px">Batarya</span>
+        ${pct == null ? '<span class="muted">yok</span>' : `<div class="meter"><i class="${bc}" style="width:${pct}%"></i></div>
+        <span style="width:96px;text-align:right">%${pct}${b.plugged ? " ⚡" : ""}${b.health_pct ? ` <span class="badge ${b.health_pct < 70 ? "warn" : ""}" title="Batarya sağlığı">♥${b.health_pct}</span>` : ""}</span>`}
+      </div>
+      ${p.online ? `<div class="kv"><span class="k">CPU / RAM</span><span>%${p.cpu ?? "–"} / %${p.ram_pct ?? "–"}</span></div>` : ""}
+      <div class="kv"><span class="k">Bugün aktif</span><span>${dur(p.today_active)}${p.uptime_s && p.online ? ` <span class="muted">· açık ${dur(p.uptime_s)}</span>` : ""}</span></div>
+      <div class="remote">${remoteBox("TeamViewer", p.tv)}${remoteBox("UltraViewer", p.uv)}</div>
+      ${p.online && act.app ? `<div class="active">${idle ? "💤 Boşta · son: " : "▶ "}<b>${esc(act.app)}</b> ${act.title && act.title !== act.app ? "— " + esc(act.title) : ""}</div>`
+        : p.online ? `<div class="active">${p.tracker_ok ? "Kullanıcı etkinliği yok" : "Kullanıcı oturumu açık değil / izleyici çalışmıyor"}</div>` : ""}
+      ${pend[p.id] ? `<div class="active">⏳ ${pend[p.id]} komut bekliyor</div>` : ""}
+    </div>`;
+  }).join("") : `<div class="empty">${S.data.pcs.length ? "Filtreye uyan bilgisayar yok." : "Henüz bağlanan bilgisayar yok. <b>Kurulum</b> sekmesinden ajanı kurun."}</div>`;
+
+  $$("#grid .card").forEach(el => el.onclick = e => {
+    if (e.target.closest("[data-sel]") || e.target.closest("[data-copy]")) return;
+    openDetail(el.dataset.id);
+  });
+  $$("#grid [data-sel]").forEach(cb => cb.onchange = () => {
+    cb.checked ? S.selected.add(cb.dataset.sel) : S.selected.delete(cb.dataset.sel);
+    cb.closest(".card").classList.toggle("sel", cb.checked); renderBulk();
+  });
+  bindCopy($("#grid"));
+}
+function bindCopy(root) { $$("[data-copy]", root).forEach(b => b.onclick = e => { e.stopPropagation(); copy(b.dataset.copy); }); }
+
+function renderTopApps() {
+  const apps = S.data.top_apps || [];
+  $("#topapps").innerHTML = barList(apps.map(a => [a.app, a.seconds, `${a.pcs} PC`]));
+}
+function barList(items) {
+  if (!items.length) return '<div class="muted">Veri yok.</div>';
+  const max = Math.max(...items.map(i => i[1]), 1);
+  return items.map(([n, v, extra]) => `<div class="b"><div class="n" title="${esc(n)}">${esc(n)}</div>
+    <div class="meter"><i style="width:${(100 * v / max).toFixed(1)}%"></i></div>
+    <div class="v">${dur(v)}${extra ? ` <span class="badge">${esc(extra)}</span>` : ""}</div></div>`).join("");
+}
+
+$("#q").oninput = renderGrid;
+$("#sort").onchange = renderGrid;
+$("#selall").onchange = e => {
+  filteredPcs().forEach(p => e.target.checked ? S.selected.add(p.id) : S.selected.delete(p.id));
+  renderGrid(); renderBulk();
+};
+
+/* ---------------- komutlar ---------------- */
+const CMD = {
+  message: { label: "Mesaj gönder", ask: [{ k: "text", l: "Mesaj", area: true }, { k: "title", l: "Başlık", v: "Bilgi İşlem" }] },
+  lock: { label: "Ekranı kilitle", confirm: true },
+  restart_tv: { label: "TeamViewer'ı yeniden başlat" },
+  restart_uv: { label: "UltraViewer'ı yeniden başlat" },
+  run: { label: "Program çalıştır", ask: [{ k: "path", l: "Program yolu ya da adı (ör. notepad.exe, https://…)" }, { k: "args", l: "Parametreler (isteğe bağlı)" }] },
+  kill: { label: "İşlem kapat (ada göre)", ask: [{ k: "name", l: "İşlem adı (ör. chrome)" }], confirm: true },
+  restart: { label: "Yeniden başlat", ask: [{ k: "delay", l: "Kaç saniye sonra", v: "60" }], confirm: true, danger: true },
+  shutdown: { label: "Kapat", ask: [{ k: "delay", l: "Kaç saniye sonra", v: "60" }], confirm: true, danger: true },
+  cancel_shutdown: { label: "Kapatmayı iptal et" },
+  update: { label: "Ajanı güncelle", confirm: true },
+  refresh: { label: "Şimdi yenile" },
+};
+const CMD_NAMES = Object.fromEntries(Object.entries(CMD).map(([k, v]) => [k, v.label]).concat([["start_tv", "TeamViewer başlat"], ["start_uv", "UltraViewer başlat"]]));
+
+function ask(title, fields, danger) {
+  return new Promise(res => {
+    const d = $("#dlg");
+    d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>
+      ${fields.map(f => `<label>${esc(f.l)}</label>${f.area ? `<textarea name="${f.k}" rows="3" required></textarea>` : `<input name="${f.k}" value="${esc(f.v || "")}" ${f.opt === false ? "" : ""}>`}`).join("")}
+      <div class="actions"><button value="cancel" formnovalidate>Vazgeç</button><button value="ok" class="${danger ? "danger" : "primary"}">Tamam</button></div></form>`;
+    d.onclose = () => {
+      if (d.returnValue !== "ok") return res(null);
+      const out = {}; fields.forEach(f => { out[f.k] = $(`[name=${f.k}]`, d).value; });
+      res(out);
+    };
+    d.returnValue = ""; d.showModal();
+    $("textarea,input", d)?.focus();
+  });
+}
+
+async function runCmd(type, ids, preset) {
+  const def = CMD[type] || { label: type };
+  let args = preset || {};
+  const who = ids.length === 1 ? name(S.data.pcs.find(p => p.id === ids[0]) || { id: ids[0] }) : `${ids.length} bilgisayar`;
+  if (!preset && def.ask) {
+    args = await ask(`${def.label} — ${who}`, def.ask, def.danger);
+    if (!args) return;
+    if (args.delay) args.delay = parseInt(args.delay, 10) || 60;
+  } else if (def.confirm || preset?.confirm) {
+    const ok = await ask(`${def.label} — ${who}: emin misiniz?`, [], def.danger);
+    if (!ok) return;
+  }
+  delete args.confirm;
+  const r = await api("/api/command", { ids, type, args });
+  toast(`${def.label}: ${r.queued} bilgisayara gönderildi (en geç 30 sn içinde uygulanır)`);
+  loadOverview();
+}
+
+function renderBulk() {
+  const el = $("#bulk");
+  const n = S.selected.size;
+  el.hidden = !n;
+  if (!n) return;
+  el.innerHTML = `<span>${n} seçili</span>` +
+    ["message", "lock", "restart_tv", "restart_uv", "run", "update", "restart", "shutdown"].map(k => `<button data-bulk="${k}">${CMD[k].label}</button>`).join("") +
+    `<button data-clear>✕</button>`;
+  $$("[data-bulk]", el).forEach(b => b.onclick = () => runCmd(b.dataset.bulk, [...S.selected]));
+  $("[data-clear]", el).onclick = () => { S.selected.clear(); $("#selall").checked = false; renderGrid(); renderBulk(); };
+}
+
+/* ---------------- detay paneli ---------------- */
+async function openDetail(id) {
+  S.detail = { id }; S.detailTab = "general"; S.procQ = "";
+  $("#drawer-root").innerHTML = `<div class="drawer-bg"></div><div class="drawer"><div class="head"><h2>Yükleniyor…</h2></div></div>`;
+  $(".drawer-bg").onclick = closeDetail;
+  await loadDetail(id);
+}
+function closeDetail() { S.detail = null; $("#drawer-root").innerHTML = ""; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.detail && !$("#dlg").open) closeDetail(); });
+
+async function loadDetail(id, silent) {
+  try {
+    const d = await api("/api/pc?id=" + encodeURIComponent(id));
+    if (!S.detail || S.detail.id !== id) return;
+    const keepScroll = $(".drawer .body")?.scrollTop || 0;
+    // Yazı yazılırken arka plan yenilemesi formu bozmasın
+    if (silent && document.activeElement && $(".drawer")?.contains(document.activeElement) && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    S.detail = d;
+    renderDetail();
+    if (silent) $(".drawer .body").scrollTop = keepScroll;
+  } catch (e) { if (!silent) toast("Detay alınamadı: " + e.message); }
+}
+
+const TABS = [["general", "Genel"], ["battery", "Batarya"], ["usage", "Kullanım"], ["procs", "Açık programlar"], ["cmds", "Komutlar"], ["events", "Olaylar"]];
+
+function renderDetail() {
+  const d = S.detail;
+  const drawer = $(".drawer");
+  drawer.innerHTML = `<div class="head"><span class="dot ${d.online ? (problems(d).length ? "warn" : "ok") : ""}"></span>
+      <div><h2>${esc(name(d))}</h2><div class="muted" style="font-size:12px">${esc(d.hostname)} · ${esc(d.model)} · ${d.online ? "Açık" : "Kapalı — son görülme " + ago(d.last_seen)}</div></div>
+      <div class="spacer"></div><button onclick="closeDetail()">Kapat ✕</button></div>
+    <div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${S.detailTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="body" id="dbody"></div>`;
+  $$(".drawer [data-tab]").forEach(b => b.onclick = () => { S.detailTab = b.dataset.tab; renderDetail(); });
+  ({ general: tabGeneral, battery: tabBattery, usage: tabUsage, procs: tabProcs, cmds: tabCmds, events: tabEvents })[S.detailTab](d, $("#dbody"));
+}
+
+function infoTable(rows) {
+  return `<table class="info">${rows.filter(r => r[1] !== undefined && r[1] !== null && r[1] !== "").map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join("")}</table>`;
+}
+
+function tabGeneral(d, el) {
+  const s = d.system || {}, tv = d.remote?.teamviewer || {}, uv = d.remote?.ultraviewer || {};
+  el.innerHTML = `<div class="two">
+    <div>
+      <div class="panel"><h3>Uzak bağlantı</h3><div class="remote">${remoteBox("TeamViewer", d.tv)}${remoteBox("UltraViewer", d.uv)}</div>
+        ${infoTable([
+          ["TeamViewer servisi", esc(tv.service || "—")], ["TeamViewer sürümü", esc(tv.version || "")],
+          ["UltraViewer servisi", esc(uv.service || "—")], ["UltraViewer arayüzü", uv.gui ? "açık" : "kapalı"]])}
+        <div class="cmds" style="margin-top:10px">
+          <button class="small" onclick="runCmd('restart_tv',['${esc(d.id)}'])">TeamViewer'ı yeniden başlat</button>
+          <button class="small" onclick="runCmd('restart_uv',['${esc(d.id)}'])">UltraViewer'ı yeniden başlat</button></div>
+      </div>
+      <div class="panel"><h3>Bilgisayar</h3>${infoTable([
+        ["Oturum açan", esc(s.user || "—")], ["Bilgisayar adı", esc(d.hostname)], ["Üretici / model", esc(`${s.manufacturer || ""} ${s.model || ""}`)],
+        ["Model kodu", esc(s.model_code)], ["Seri no", `<span class="mono">${esc(s.serial)}</span>`], ["BIOS", esc(s.bios)],
+        ["İşletim sistemi", esc(`${s.os || ""} (${s.os_build || ""})`)], ["İşlemci", esc(s.cpu_name)], ["RAM", s.ram_total_mb ? `${(s.ram_total_mb / 1024).toFixed(1)} GB` : ""],
+        ["IP / MAC", `<span class="mono">${esc(s.ip)} · ${esc(s.mac)}</span>`], ["Son açılış", esc(s.boot_time)], ["Açık kalma", s.uptime_s ? dur(s.uptime_s) : ""],
+        ["CPU / RAM kullanımı", `%${d.perf?.cpu ?? "–"} / %${d.perf?.ram_pct ?? "–"}`],
+        ["Diskler", (s.disks || []).map(k => `${esc(k.drive)} ${k.free_gb} / ${k.size_gb} GB boş`).join("<br>")],
+        ["Ajan sürümü", esc(d.agent_version)], ["İlk kayıt", dt(d.first_seen)]])}</div>
+    </div>
+    <div>
+      <div class="panel"><h3>Etiket ve notlar</h3>
+        <label class="muted">Görünen ad</label><input id="m-alias" value="${esc(d.alias)}" placeholder="${esc(d.hostname)}" style="width:100%">
+        <label class="muted" style="display:block;margin-top:8px">Not (kimde, nerede…)</label><textarea id="m-note" rows="3" style="width:100%">${esc(d.note)}</textarea>
+        <label class="muted" style="display:block;margin-top:8px">TeamViewer ID (otomatik bulunamazsa elle)</label><input id="m-tv" value="${esc(d.tv_id_manual)}" placeholder="${esc(tv.id || "")}" style="width:100%">
+        <label class="muted" style="display:block;margin-top:8px">UltraViewer ID (otomatik bulunamazsa elle)</label><input id="m-uv" value="${esc(d.uv_id_manual)}" placeholder="${esc(uv.id || "")}" style="width:100%">
+        <div class="cmds" style="margin-top:10px"><button class="primary" id="m-save">Kaydet</button>
+          <div class="spacer"></div><button class="danger small" id="m-del">Listeden sil</button></div>
+      </div>
+      <div class="panel"><h3>Şu an</h3>${d.active?.app ? infoTable([["Ön plandaki program", esc(d.active.app)], ["Pencere", esc(d.active.title)], ["Boşta", dur(d.active.idle_s)], ["Kullanıcı", esc(d.active.user)]]) : '<div class="muted">Kullanıcı etkinliği bilgisi yok.</div>'}</div>
+    </div></div>`;
+  bindCopy(el);
+  $("#m-save").onclick = async () => {
+    await api("/api/pc/meta", { id: d.id, alias: $("#m-alias").value, note: $("#m-note").value, tv_id_manual: $("#m-tv").value.replace(/\s/g, ""), uv_id_manual: $("#m-uv").value.replace(/\s/g, "") });
+    toast("Kaydedildi"); $("#m-save").blur(); loadOverview();
+  };
+  $("#m-del").onclick = async () => {
+    if (!await ask(`${name(d)} ve tüm geçmişi silinsin mi? (Ajan çalışıyorsa tekrar görünür.)`, [], true)) return;
+    await api("/api/pc/delete", { id: d.id }); closeDetail(); loadOverview();
+  };
+}
+
+async function tabBattery(d, el) {
+  const b = d.battery || {};
+  if (!b.present) { el.innerHTML = '<div class="empty">Bu bilgisayarda batarya yok (ya da okunamadı).</div>'; return; }
+  el.innerHTML = `<div class="two">
+    <div class="panel"><h3>Durum</h3>${infoTable([
+      ["Şarj", `%${b.percent} — ${esc(b.status)}`], ["Prizde", b.plugged ? "Evet" : "Hayır"], ["Şarj oluyor", b.charging ? "Evet" : "Hayır"],
+      ["Tahmini kalan süre", b.runtime_min ? dur(b.runtime_min * 60) : ""],
+      ["Kalan kapasite", b.remaining_mwh ? `${(b.remaining_mwh / 1000).toFixed(1)} Wh` : ""],
+      ["Güç çekişi", b.discharge_rate_mw ? `${(b.discharge_rate_mw / 1000).toFixed(1)} W` : b.charge_rate_mw ? `Şarj: ${(b.charge_rate_mw / 1000).toFixed(1)} W` : ""],
+      ["Voltaj", b.voltage_mv ? `${(b.voltage_mv / 1000).toFixed(2)} V` : ""]])}</div>
+    <div class="panel"><h3>Sağlık</h3>${infoTable([
+      ["Batarya sağlığı", b.health_pct ? `<b>%${b.health_pct}</b> ${b.health_pct < 70 ? '<span class="badge warn">değişim düşünülmeli</span>' : b.health_pct < 80 ? '<span class="badge">yıpranmış</span>' : '<span class="badge ok">iyi</span>'}` : "okunamadı"],
+      ["Tasarım kapasitesi", b.design_mwh ? `${(b.design_mwh / 1000).toFixed(1)} Wh` : ""],
+      ["Tam şarj kapasitesi", b.full_mwh ? `${(b.full_mwh / 1000).toFixed(1)} Wh` : ""],
+      ["Şarj döngüsü", b.cycles ?? ""], ["Batarya sayısı", b.count], ["Üretici", esc(b.manufacturer)], ["Model", esc(b.device)]])}</div></div>
+    <div class="panel chart"><div class="toolbar" style="margin:0 0 6px"><h3 style="margin:0">Şarj geçmişi</h3><div class="spacer"></div>
+      ${[[24, "24 saat"], [72, "3 gün"], [168, "7 gün"], [720, "30 gün"]].map(([h, l]) => `<button class="small" data-h="${h}">${l}</button>`).join("")}</div>
+      <div id="bchart" class="muted">yükleniyor…</div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Şarj yüzdesi</span><span><i style="background:#dcfce7"></i>Prizde</span></div></div>`;
+  const draw = async h => {
+    $$("[data-h]", el).forEach(x => x.classList.toggle("primary", +x.dataset.h === h));
+    const rows = await api(`/api/battery?id=${encodeURIComponent(d.id)}&hours=${h}`);
+    $("#bchart").innerHTML = batteryChart(rows, h);
+  };
+  $$("[data-h]", el).forEach(x => x.onclick = () => draw(+x.dataset.h));
+  draw(S.battH || 24);
+}
+
+function batteryChart(rows, hours) {
+  if (rows.length < 2) return '<div class="muted" style="padding:20px">Henüz yeterli veri yok.</div>';
+  const W = 900, H = 220, L = 34, R = 8, T = 8, B = 24;
+  const t1 = Date.now() / 1000, t0 = t1 - hours * 3600;
+  const x = t => L + (W - L - R) * (t - t0) / (t1 - t0);
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  let plug = "", line = "", prev = null;
+  rows.forEach((r, i) => {
+    const nx = rows[i + 1] ? rows[i + 1].ts : t1;
+    const gap = nx - r.ts > 1800;           // 30 dk'dan uzun boşluk = bilgisayar kapalıydı
+    if (r.plugged && !gap) plug += `<rect x="${x(r.ts)}" y="${T}" width="${Math.max(0.5, x(nx) - x(r.ts))}" height="${H - T - B}" fill="#dcfce7"/>`;
+    line += `${prev && r.ts - prev > 1800 ? "M" : (i ? "L" : "M")}${x(r.ts).toFixed(1)},${y(r.percent).toFixed(1)} `;
+    prev = r.ts;
+  });
+  let grid = "";
+  [0, 25, 50, 75, 100].forEach(v => grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e5e7eb"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7280">${v}</text>`);
+  const ticks = 6;
+  for (let i = 0; i <= ticks; i++) {
+    const t = t0 + (t1 - t0) * i / ticks;
+    const lbl = hours <= 48 ? hm(t) : new Date(t * 1000).toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" });
+    grid += `<text x="${x(t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === ticks ? "end" : "middle"}" font-size="11" fill="#6b7280">${lbl}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${plug}${grid}<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+async function tabUsage(d, el) {
+  const today = ymd(new Date());
+  S.uDay = S.uDay || today;
+  el.innerHTML = `<div class="toolbar"><input type="date" id="d-day" value="${S.uDay}" max="${today}">
+      <button class="small" id="d-7">Son 7 gün</button><button class="small" id="d-30">Son 30 gün</button></div>
+    <div class="two"><div class="panel"><h3 id="d-title">Programlar</h3><div class="bars scroll" id="d-apps">yükleniyor…</div></div>
+    <div class="panel"><h3>Günlük aktif süre (son 31 gün)</h3><table><thead><tr><th>Gün</th><th class="num">Aktif</th><th class="num">Boşta</th><th>İlk / son etkinlik</th></tr></thead>
+    <tbody>${(d.activity || []).map(a => `<tr><td>${esc(a.day)}</td><td class="num">${dur(a.active)}</td><td class="num muted">${dur(a.idle)}</td><td class="muted">${hm(a.first_ts)} – ${hm(a.last_ts)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">Veri yok</td></tr>'}</tbody></table></div></div>`;
+  const load = async (from, to, title) => {
+    $("#d-title").textContent = title;
+    const u = await api(`/api/usage?id=${encodeURIComponent(d.id)}&from=${from}&to=${to}`);
+    $("#d-apps").innerHTML = barList(u.apps.map(a => [a.app, a.seconds]));
+  };
+  const back = n => ymd(new Date(Date.now() - n * 86400000));
+  $("#d-day").onchange = e => { S.uDay = e.target.value; load(S.uDay, S.uDay, "Programlar — " + S.uDay); };
+  $("#d-7").onclick = () => load(back(6), today, "Programlar — son 7 gün");
+  $("#d-30").onclick = () => load(back(29), today, "Programlar — son 30 gün");
+  load(S.uDay, S.uDay, "Programlar — " + S.uDay);
+}
+
+function tabProcs(d, el) {
+  const wins = d.windows || [];
+  const cols = [["name", "Ad"], ["pid", "PID", 1], ["cpu", "CPU %", 1], ["mem_mb", "Bellek (MB)", 1], ["user", "Kullanıcı"], ["start", "Başlama"]];
+  const render = () => {
+    const q = S.procQ.toLocaleLowerCase("tr");
+    let ps = (d.processes || []).filter(p => !q || `${p.name} ${p.path || ""} ${p.user || ""}`.toLocaleLowerCase("tr").includes(q));
+    const k = S.procSort;
+    ps.sort((a, b) => { const va = a[k] ?? -1, vb = b[k] ?? -1; const c = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "tr"); return S.procDesc ? -c : c; });
+    $("#ptable").innerHTML = `<thead><tr>${cols.map(([c, l, n]) => `<th class="${n ? "num" : ""}" data-sort="${c}">${l}${S.procSort === c ? (S.procDesc ? " ↓" : " ↑") : ""}</th>`).join("")}<th></th></tr></thead>
+      <tbody>${ps.map(p => `<tr><td title="${esc(p.path || "")}">${esc(p.name)}</td><td class="num">${p.pid}</td><td class="num">${p.cpu ?? ""}</td><td class="num">${p.mem_mb}</td>
+        <td class="muted">${esc((p.user || "").split("\\").pop())}</td><td class="muted">${esc(p.start || "")}</td>
+        <td><button class="small danger" data-kill="${p.pid}" data-n="${esc(p.name)}">Kapat</button></td></tr>`).join("")}</tbody>`;
+    $$("#ptable [data-sort]").forEach(th => th.onclick = () => { if (S.procSort === th.dataset.sort) S.procDesc = !S.procDesc; else { S.procSort = th.dataset.sort; S.procDesc = true; } render(); });
+    $$("#ptable [data-kill]").forEach(b => b.onclick = () => killPid(d, +b.dataset.kill, b.dataset.n));
+    $("#pcount").textContent = `${ps.length} / ${(d.processes || []).length} işlem`;
+  };
+  el.innerHTML = `<div class="panel"><h3>Açık pencereler (kullanıcının gördüğü programlar)</h3>
+      ${wins.length ? `<table><thead><tr><th>Program</th><th>Pencere başlığı</th><th class="num">PID</th><th></th></tr></thead><tbody>
+      ${wins.map(w => `<tr><td><b>${esc(w.app || w.name)}</b> <span class="muted">${esc(w.name)}</span></td><td>${esc(w.title)}</td><td class="num">${w.pid}</td>
+        <td><button class="small danger" data-wkill="${w.pid}" data-n="${esc(w.app || w.name)}">Kapat</button></td></tr>`).join("")}</tbody></table>`
+      : '<div class="muted">Kullanıcı oturumu açık değil ya da izleyici çalışmıyor.</div>'}</div>
+    <div class="panel"><div class="toolbar"><h3 style="margin:0">Tüm işlemler</h3><input type="search" id="pq" placeholder="Filtrele…" value="${esc(S.procQ)}"><span class="muted" id="pcount"></span></div>
+      <div class="scroll"><table id="ptable"></table></div></div>`;
+  $$("[data-wkill]", el).forEach(b => b.onclick = () => killPid(d, +b.dataset.wkill, b.dataset.n));
+  $("#pq").oninput = e => { S.procQ = e.target.value; render(); };
+  render();
+}
+async function killPid(d, pid, n) {
+  if (!await ask(`${n} (PID ${pid}) kapatılsın mı? Kaydedilmemiş veriler kaybolabilir.`, [], true)) return;
+  await api("/api/command", { ids: [d.id], type: "kill", args: { pid } });
+  toast(`${n} için kapatma komutu gönderildi`);
+}
+
+const STATUS = { pending: ["Bekliyor", ""], sent: ["Gönderildi", "warn"], done: ["Tamam", "ok"], failed: ["Hata", "bad"], cancelled: ["İptal", ""] };
+function tabCmds(d, el) {
+  el.innerHTML = `<div class="panel"><h3>Komut gönder</h3><div class="cmds">
+      ${Object.entries(CMD).map(([k, v]) => `<button class="${v.danger ? "danger" : ""}" data-cmd="${k}">${v.label}</button>`).join("")}</div>
+      <p class="muted" style="margin-bottom:0">Komutlar ajanın bir sonraki raporunda (en geç 30 sn) uygulanır. Bilgisayar kapalıysa açıldığında uygulanır.</p></div>
+    <div class="panel"><h3>Komut geçmişi</h3><table><thead><tr><th>Zaman</th><th>Komut</th><th>Durum</th><th>Sonuç</th><th></th></tr></thead><tbody>
+      ${(d.commands || []).map(c => { const [t, cls] = STATUS[c.status] || [c.status, ""]; const a = JSON.parse(c.args || "{}");
+        return `<tr><td class="muted">${dt(c.created)}</td><td>${esc(CMD_NAMES[c.type] || c.type)} ${Object.keys(a).length ? `<span class="muted mono">${esc(JSON.stringify(a))}</span>` : ""}</td>
+        <td><span class="badge ${cls}">${t}</span></td><td>${esc(c.result)}</td><td>${c.status === "pending" ? `<button class="small" data-cancel="${c.id}">İptal</button>` : ""}</td></tr>`; }).join("") || '<tr><td colspan="5" class="muted">Henüz komut yok</td></tr>'}
+    </tbody></table></div>`;
+  $$("[data-cmd]", el).forEach(b => b.onclick = async () => { await runCmd(b.dataset.cmd, [d.id]); loadDetail(d.id, true); });
+  $$("[data-cancel]", el).forEach(b => b.onclick = async () => { await api("/api/command/cancel", { id: +b.dataset.cancel }); loadDetail(d.id); });
+}
+
+const EV = { new: "🆕", boot: "🔌", online: "🔄" };
+function tabEvents(d, el) {
+  el.innerHTML = `<div class="panel"><h3>Olaylar</h3><table><tbody>${(d.events || []).map(e => `<tr><td class="muted" style="width:180px">${dt(e.ts)}</td><td>${EV[e.kind] || "•"} ${esc(e.detail)}</td></tr>`).join("") || '<tr><td class="muted">Kayıt yok</td></tr>'}</tbody></table></div>`;
+}
+
+/* ---------------- kullanım raporu ---------------- */
+function fillPcSelect() {
+  const sel = $("#u-pc"), cur = sel.value;
+  sel.innerHTML = `<option value="">Tüm bilgisayarlar</option>` + S.data.pcs.map(p => `<option value="${esc(p.id)}">${esc(name(p))}</option>`).join("");
+  sel.value = cur;
+}
+function setRange(n) {
+  const to = new Date(); let from = new Date();
+  if (n === 1) { from = new Date(Date.now() - 86400000); to.setTime(from.getTime()); }
+  else if (n > 1) from = new Date(Date.now() - (n - 1) * 86400000);
+  $("#u-from").value = ymd(from); $("#u-to").value = ymd(to);
+  loadUsage();
+}
+let lastUsage = null;
+async function loadUsage() {
+  const id = $("#u-pc").value, from = $("#u-from").value, to = $("#u-to").value;
+  const u = lastUsage = await api(`/api/usage?id=${encodeURIComponent(id)}&from=${from}&to=${to}`);
+  $("#u-apps").innerHTML = barList(u.apps.map(a => [a.app, a.seconds, id ? "" : `${a.pcs} PC`]));
+  $("#u-days").innerHTML = barList(u.days.map(x => [x.day, x.active]));
+  $("#u-perpc").innerHTML = u.per_pc.length ? `<table><thead><tr><th>Bilgisayar</th><th class="num">Aktif</th><th class="num">Boşta</th></tr></thead><tbody>
+    ${u.per_pc.map(p => `<tr><td><a href="#" data-open="${esc(p.pc_id)}">${esc(p.alias || p.hostname || p.pc_id)}</a></td><td class="num">${dur(p.active)}</td><td class="num muted">${dur(p.idle)}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">Veri yok.</div>';
+  $$("[data-open]").forEach(a => a.onclick = e => { e.preventDefault(); openDetail(a.dataset.open); });
+}
+$$("[data-range]").forEach(b => b.onclick = () => setRange(+b.dataset.range));
+["#u-pc", "#u-from", "#u-to"].forEach(s => $(s).onchange = loadUsage);
+$("#u-csv").onclick = () => {
+  if (!lastUsage) return;
+  const rows = [["Program", "Saniye", "Saat", "Bilgisayar sayısı"], ...lastUsage.apps.map(a => [a.app, Math.round(a.seconds), (a.seconds / 3600).toFixed(2), a.pcs])];
+  const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `kullanim_${$("#u-from").value}_${$("#u-to").value}.csv`; a.click();
+};
+
+/* ---------------- kurulum ---------------- */
+async function loadSetup() {
+  const s = await api("/api/setup");
+  $("#srv").textContent = s.server_url; $("#tok").textContent = s.agent_token;
+  if (/localhost|127\.0\.0\.1/.test(s.server_url)) $("#srv").insertAdjacentHTML("afterend", ' <span class="badge bad">localhost olmaz — aşağıya ağ adresini yazın</span>');
+}
+$("#tok-copy").onclick = () => copy($("#tok").textContent);
+$("#srv-set").onclick = () => {
+  const v = $("#srv-in").value.trim();
+  if (!/^https?:\/\//.test(v)) return toast("Adres http:// ile başlamalı");
+  location.href = "/download/LenovoKontrol.zip?server=" + encodeURIComponent(v);
+};
+
+/* ---------------- görünüm geçişi ---------------- */
+$$("nav [data-view]").forEach(b => b.onclick = () => {
+  $$("nav [data-view]").forEach(x => x.classList.toggle("on", x === b));
+  ["pcs", "usage", "setup"].forEach(v => $("#view-" + v).hidden = v !== b.dataset.view);
+  if (b.dataset.view === "usage" && !$("#u-from").value) setRange(0);
+  if (b.dataset.view === "setup") loadSetup();
+});
+
+loadOverview();
+setInterval(() => { if (!document.hidden && !$("#dlg").open) loadOverview(); }, 10000);
+</script>
+</body>
+</html>

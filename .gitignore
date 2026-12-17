@@ -1,0 +1,9 @@
+# gizli bilgiler ve çalışma verisi
+server/config.json
+server/*.db
+server/*.db-wal
+server/*.db-shm
+__pycache__/
+*.pyc
+.claude/
+graphify-out/

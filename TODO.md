@@ -1,0 +1,12 @@
+# lenovo_control — Yapılacaklar
+
+## Şimdi
+- [ ] Ajanı önce 1 Windows PC'de dene (PowerShell burada test edilemedi), sonra 25 PC'ye yay
+
+## Sonra
+
+## Bitti
+- [x] Sunucu (Python) + panel yaz
+- [x] Windows ajanı (PowerShell) + kurulum betiği yaz
+- [x] Sunucuyu sahte ajan verisiyle test et
+- [x] README (Türkçe kurulum rehberi) yaz
