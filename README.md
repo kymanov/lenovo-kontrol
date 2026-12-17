@@ -48,7 +48,7 @@ Gereken tek şey **Python 3.9+**. Ek paket gerekmez.
    - panel adresini ve şifresini ekrana yazar.
 4. Tarayıcıda panel adresini açın.
 
-Güncellemek için yeni sürümü indirip `KUR-SUNUCU.bat`'ı yeniden çalıştırın; şifre ve veriler korunur.
+Güncellemek için yeni sürümü indirip `KUR-SUNUCU.bat`'ı yeniden çalıştırın; kurulu sunucunun şifresi ve verileri (`data` klasörü) korunur. `BASLAT.bat` denemesinden kalan şifre ve veriler ise bilerek içeri alınmaz.
 
 Kalıcı kurulum yerine elle denemek isterseniz `server\BASLAT.bat` dosyasına çift tıklayın. Sunucu, pencere açık kaldığı sürece çalışır.
 Sunucu günlüğü: `C:\Program Files\LenovoKontrol\data\server.log`

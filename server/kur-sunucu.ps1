@@ -61,25 +61,13 @@ Copy-Item -LiteralPath (Join-Path $src 'server\server.py') -Destination (Join-Pa
 Copy-Item -LiteralPath (Join-Path $src 'server\static\index.html') -Destination (Join-Path $dest 'server\static') -Force
 Get-ChildItem -LiteralPath (Join-Path $src 'agent') -File | Copy-Item -Destination (Join-Path $dest 'agent') -Force
 
-# Proje klasöründe (BASLAT.bat ile elle çalıştırmadan) kalan şifre/veritabanı varsa korumalı klasöre TAŞI:
-# şifre ve geçmiş korunur, herkesin okuyabildiği yerde kopya kalmaz.
-$migrate = @('config.json', 'lenovo_control.db', 'lenovo_control.db-wal', 'lenovo_control.db-shm', 'server.log')
-if (-not (Test-Path (Join-Path $data 'config.json'))) {
-    foreach ($f in $migrate) {
-        $old = Join-Path $src "server\$f"
-        if (-not (Test-Path -LiteralPath $old)) { continue }
-        try {
-            Move-Item -LiteralPath $old -Destination (Join-Path $data $f) -Force
-        } catch {
-            Say "UYARI: $old taşınamadı ($($_.Exception.Message)). BASLAT.bat penceresi açıksa kapatıp betiği yeniden çalıştırın." Yellow
-        }
-    }
-} else {
-    foreach ($f in $migrate) {
-        $old = Join-Path $src "server\$f"
-        if (Test-Path -LiteralPath $old) {
-            Say "UYARI: $old hâlâ proje klasöründe ve herkes okuyabilir. Kurulu sunucu bunu kullanmıyor; silebilirsiniz." Yellow
-        }
+# Proje klasöründeki (BASLAT.bat denemesinden kalan) şifre/veritabanı bilerek İÇERİ ALINMAZ:
+# o klasöre kullanıcılar yazabilir; içeri alınan bir config.json, birinin önceden bildiği şifreyle sunucu kurmasına yol açardı.
+# Kurulu sunucu data klasöründe kendi şifresini ve anahtarını üretir.
+foreach ($f in 'config.json', 'lenovo_control.db', 'server.log') {
+    $old = Join-Path $src "server\$f"
+    if (Test-Path -LiteralPath $old) {
+        Say "Not: $old bir deneme kurulumundan kalmış; kurulu sunucu bunu kullanmaz. İçinde şifre/veri olabilir, silmeniz önerilir." Yellow
     }
 }
 
