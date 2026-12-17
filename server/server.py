@@ -12,6 +12,7 @@ Ek kütüphane gerektirmez (yalnızca Python 3.9+ standart kütüphanesi).
 """
 import argparse
 import base64
+import re
 import hmac
 import io
 import json
@@ -37,6 +38,8 @@ BATTERY_LOG_EVERY = 300       # yüzde değişmese de en geç 5 dakikada bir kay
 MAX_BODY = 4 * 1024 * 1024
 AGENT_FILES = ["agent.ps1", "run.ps1", "tracker.vbs", "install.ps1", "uninstall.ps1",
                "KUR.bat", "KALDIR.bat"]
+
+PC_ID_RE = re.compile(r"^[A-Za-z0-9_.{}\-]{1,80}$")
 
 COMMAND_TYPES = {
     "refresh", "start_tv", "restart_tv", "start_uv", "restart_uv",
@@ -163,10 +166,61 @@ class DB:
 
 # --------------------------------------------------------------------------- agent report
 
+def _num(v):
+    """Ajandan gelen sayısal alanı sayıya çevirir; sayı değilse None."""
+    if isinstance(v, bool) or v is None:
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    if f != f or f in (float("inf"), float("-inf")):
+        return None
+    return int(f) if f.is_integer() else round(f, 2)
+
+
+NUMERIC_FIELDS = {
+    "system": ("cores", "ram_total_mb", "uptime_s"),
+    "perf": ("cpu", "ram_used_mb", "ram_pct"),
+    "battery": ("percent", "runtime_min", "count", "remaining_mwh", "charge_rate_mw", "discharge_rate_mw",
+                "voltage_mv", "design_mwh", "full_mwh", "health_pct", "cycles"),
+    "active": ("idle_s",),
+}
+
+
+def sanitize_report(data):
+    """Panelde gösterilen sayısal alanları gerçekten sayı yapar (sahte ajan HTML/JS sokamasın)."""
+    for sec, keys in NUMERIC_FIELDS.items():
+        d = data.get(sec)
+        if isinstance(d, dict):
+            for k in keys:
+                if k in d:
+                    d[k] = _num(d[k])
+        elif d is not None:
+            data[sec] = {}
+    sysinfo = data.get("system")
+    if isinstance(sysinfo, dict):
+        sysinfo["disks"] = [{"drive": str(x.get("drive") or "")[:8], "size_gb": _num(x.get("size_gb")),
+                             "free_gb": _num(x.get("free_gb"))}
+                            for x in (sysinfo.get("disks") or []) if isinstance(x, dict)][:26]
+    for lst, keys in (("processes", ("pid", "cpu", "mem_mb", "session")), ("windows", ("pid",))):
+        items = data.get(lst)
+        if not isinstance(items, list):
+            data[lst] = []
+            continue
+        data[lst] = [x for x in items if isinstance(x, dict)][:400]
+        for x in data[lst]:
+            for k in keys:
+                if k in x:
+                    x[k] = _num(x[k])
+    data["tracker_seen"] = _num(data.get("tracker_seen"))
+
+
 def ingest_report(db, data):
-    pc_id = str(data.get("id") or "").strip()[:80]
-    if not pc_id:
-        raise ValueError("id eksik")
+    pc_id = str(data.get("id") or "").strip()
+    if not PC_ID_RE.match(pc_id):
+        raise ValueError("geçersiz id")
+    sanitize_report(data)
     now = time.time()
     hostname = str(data.get("hostname") or "")[:80]
     system = data.get("system") or {}

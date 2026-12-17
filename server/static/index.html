@@ -201,6 +201,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Ajandan gelen sayısal alanlar sayfaya yazılmadan önce gerçekten sayıya çevrilir.
+const num = v => (v === null || v === undefined || v === "" || !isFinite(v)) ? null : +v;
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const S = { data: null, filter: "all", selected: new Set(), detail: null, detailTab: "general", procSort: "mem_mb", procDesc: true, procQ: "" };
@@ -324,7 +326,7 @@ function renderGrid() {
   $("#grid").innerHTML = pcs.length ? pcs.map(p => {
     const b = p.battery || {};
     const bc = battClass(b);
-    const pct = b.present ? b.percent : null;
+    const pct = b.present ? num(b.percent) : null;
     const prob = problems(p);
     const dotCls = !p.online ? "" : prob.length ? "warn" : "ok";
     const act = p.active || {};
@@ -338,9 +340,9 @@ function renderGrid() {
       <div class="row">
         <span class="muted" style="width:58px">Batarya</span>
         ${pct == null ? '<span class="muted">yok</span>' : `<div class="meter"><i class="${bc}" style="width:${pct}%"></i></div>
-        <span style="width:96px;text-align:right">%${pct}${b.plugged ? " ⚡" : ""}${b.health_pct ? ` <span class="badge ${b.health_pct < 70 ? "warn" : ""}" title="Batarya sağlığı">♥${b.health_pct}</span>` : ""}</span>`}
+        <span style="width:96px;text-align:right">%${pct}${b.plugged ? " ⚡" : ""}${num(b.health_pct) ? ` <span class="badge ${b.health_pct < 70 ? "warn" : ""}" title="Batarya sağlığı">♥${num(b.health_pct)}</span>` : ""}</span>`}
       </div>
-      ${p.online ? `<div class="kv"><span class="k">CPU / RAM</span><span>%${p.cpu ?? "–"} / %${p.ram_pct ?? "–"}</span></div>` : ""}
+      ${p.online ? `<div class="kv"><span class="k">CPU / RAM</span><span>%${num(p.cpu) ?? "–"} / %${num(p.ram_pct) ?? "–"}</span></div>` : ""}
       <div class="kv"><span class="k">Bugün aktif</span><span>${dur(p.today_active)}${p.uptime_s && p.online ? ` <span class="muted">· açık ${dur(p.uptime_s)}</span>` : ""}</span></div>
       <div class="remote">${remoteBox("TeamViewer", p.tv)}${remoteBox("UltraViewer", p.uv)}</div>
       ${p.online && act.app ? `<div class="active">${idle ? "💤 Boşta · son: " : "▶ "}<b>${esc(act.app)}</b> ${act.title && act.title !== act.app ? "— " + esc(act.title) : ""}</div>`
@@ -472,9 +474,10 @@ function renderDetail() {
   const drawer = $(".drawer");
   drawer.innerHTML = `<div class="head"><span class="dot ${d.online ? (problems(d).length ? "warn" : "ok") : ""}"></span>
       <div><h2>${esc(name(d))}</h2><div class="muted" style="font-size:12px">${esc(d.hostname)} · ${esc(d.model)} · ${d.online ? "Açık" : "Kapalı — son görülme " + ago(d.last_seen)}</div></div>
-      <div class="spacer"></div><button onclick="closeDetail()">Kapat ✕</button></div>
+      <div class="spacer"></div><button data-close>Kapat ✕</button></div>
     <div class="tabs">${TABS.map(([k, l]) => `<button data-tab="${k}" class="${S.detailTab === k ? "on" : ""}">${l}</button>`).join("")}</div>
     <div class="body" id="dbody"></div>`;
+  $(".drawer [data-close]").onclick = closeDetail;
   $$(".drawer [data-tab]").forEach(b => b.onclick = () => { S.detailTab = b.dataset.tab; renderDetail(); });
   ({ general: tabGeneral, battery: tabBattery, usage: tabUsage, procs: tabProcs, cmds: tabCmds, events: tabEvents })[S.detailTab](d, $("#dbody"));
 }
@@ -492,16 +495,16 @@ function tabGeneral(d, el) {
           ["TeamViewer servisi", esc(tv.service || "—")], ["TeamViewer sürümü", esc(tv.version || "")],
           ["UltraViewer servisi", esc(uv.service || "—")], ["UltraViewer arayüzü", uv.gui ? "açık" : "kapalı"]])}
         <div class="cmds" style="margin-top:10px">
-          <button class="small" onclick="runCmd('restart_tv',['${esc(d.id)}'])">TeamViewer'ı yeniden başlat</button>
-          <button class="small" onclick="runCmd('restart_uv',['${esc(d.id)}'])">UltraViewer'ı yeniden başlat</button></div>
+          <button class="small" data-rcmd="restart_tv">TeamViewer'ı yeniden başlat</button>
+          <button class="small" data-rcmd="restart_uv">UltraViewer'ı yeniden başlat</button></div>
       </div>
       <div class="panel"><h3>Bilgisayar</h3>${infoTable([
         ["Oturum açan", esc(s.user || "—")], ["Bilgisayar adı", esc(d.hostname)], ["Üretici / model", esc(`${s.manufacturer || ""} ${s.model || ""}`)],
         ["Model kodu", esc(s.model_code)], ["Seri no", `<span class="mono">${esc(s.serial)}</span>`], ["BIOS", esc(s.bios)],
         ["İşletim sistemi", esc(`${s.os || ""} (${s.os_build || ""})`)], ["İşlemci", esc(s.cpu_name)], ["RAM", s.ram_total_mb ? `${(s.ram_total_mb / 1024).toFixed(1)} GB` : ""],
         ["IP / MAC", `<span class="mono">${esc(s.ip)} · ${esc(s.mac)}</span>`], ["Son açılış", esc(s.boot_time)], ["Açık kalma", s.uptime_s ? dur(s.uptime_s) : ""],
-        ["CPU / RAM kullanımı", `%${d.perf?.cpu ?? "–"} / %${d.perf?.ram_pct ?? "–"}`],
-        ["Diskler", (s.disks || []).map(k => `${esc(k.drive)} ${k.free_gb} / ${k.size_gb} GB boş`).join("<br>")],
+        ["CPU / RAM kullanımı", `%${num(d.perf?.cpu) ?? "–"} / %${num(d.perf?.ram_pct) ?? "–"}`],
+        ["Diskler", (s.disks || []).map(k => `${esc(k.drive)} ${num(k.free_gb)} / ${num(k.size_gb)} GB boş`).join("<br>")],
         ["Ajan sürümü", esc(d.agent_version)], ["İlk kayıt", dt(d.first_seen)]])}</div>
     </div>
     <div>
@@ -516,6 +519,7 @@ function tabGeneral(d, el) {
       <div class="panel"><h3>Şu an</h3>${d.active?.app ? infoTable([["Ön plandaki program", esc(d.active.app)], ["Pencere", esc(d.active.title)], ["Boşta", dur(d.active.idle_s)], ["Kullanıcı", esc(d.active.user)]]) : '<div class="muted">Kullanıcı etkinliği bilgisi yok.</div>'}</div>
     </div></div>`;
   bindCopy(el);
+  $$("[data-rcmd]", el).forEach(b => b.onclick = () => runCmd(b.dataset.rcmd, [d.id]));
   $("#m-save").onclick = async () => {
     await api("/api/pc/meta", { id: d.id, alias: $("#m-alias").value, note: $("#m-note").value, tv_id_manual: $("#m-tv").value.replace(/\s/g, ""), uv_id_manual: $("#m-uv").value.replace(/\s/g, "") });
     toast("Kaydedildi"); $("#m-save").blur(); loadOverview();
@@ -531,16 +535,16 @@ async function tabBattery(d, el) {
   if (!b.present) { el.innerHTML = '<div class="empty">Bu bilgisayarda batarya yok (ya da okunamadı).</div>'; return; }
   el.innerHTML = `<div class="two">
     <div class="panel"><h3>Durum</h3>${infoTable([
-      ["Şarj", `%${b.percent} — ${esc(b.status)}`], ["Prizde", b.plugged ? "Evet" : "Hayır"], ["Şarj oluyor", b.charging ? "Evet" : "Hayır"],
+      ["Şarj", `%${num(b.percent)} — ${esc(b.status)}`], ["Prizde", b.plugged ? "Evet" : "Hayır"], ["Şarj oluyor", b.charging ? "Evet" : "Hayır"],
       ["Tahmini kalan süre", b.runtime_min ? dur(b.runtime_min * 60) : ""],
       ["Kalan kapasite", b.remaining_mwh ? `${(b.remaining_mwh / 1000).toFixed(1)} Wh` : ""],
       ["Güç çekişi", b.discharge_rate_mw ? `${(b.discharge_rate_mw / 1000).toFixed(1)} W` : b.charge_rate_mw ? `Şarj: ${(b.charge_rate_mw / 1000).toFixed(1)} W` : ""],
       ["Voltaj", b.voltage_mv ? `${(b.voltage_mv / 1000).toFixed(2)} V` : ""]])}</div>
     <div class="panel"><h3>Sağlık</h3>${infoTable([
-      ["Batarya sağlığı", b.health_pct ? `<b>%${b.health_pct}</b> ${b.health_pct < 70 ? '<span class="badge warn">değişim düşünülmeli</span>' : b.health_pct < 80 ? '<span class="badge">yıpranmış</span>' : '<span class="badge ok">iyi</span>'}` : "okunamadı"],
+      ["Batarya sağlığı", num(b.health_pct) ? `<b>%${num(b.health_pct)}</b> ${b.health_pct < 70 ? '<span class="badge warn">değişim düşünülmeli</span>' : b.health_pct < 80 ? '<span class="badge">yıpranmış</span>' : '<span class="badge ok">iyi</span>'}` : "okunamadı"],
       ["Tasarım kapasitesi", b.design_mwh ? `${(b.design_mwh / 1000).toFixed(1)} Wh` : ""],
       ["Tam şarj kapasitesi", b.full_mwh ? `${(b.full_mwh / 1000).toFixed(1)} Wh` : ""],
-      ["Şarj döngüsü", b.cycles ?? ""], ["Batarya sayısı", b.count], ["Üretici", esc(b.manufacturer)], ["Model", esc(b.device)]])}</div></div>
+      ["Şarj döngüsü", num(b.cycles) ?? ""], ["Batarya sayısı", num(b.count)], ["Üretici", esc(b.manufacturer)], ["Model", esc(b.device)]])}</div></div>
     <div class="panel chart"><div class="toolbar" style="margin:0 0 6px"><h3 style="margin:0">Şarj geçmişi</h3><div class="spacer"></div>
       ${[[24, "24 saat"], [72, "3 gün"], [168, "7 gün"], [720, "30 gün"]].map(([h, l]) => `<button class="small" data-h="${h}">${l}</button>`).join("")}</div>
       <div id="bchart" class="muted">yükleniyor…</div>
@@ -608,17 +612,17 @@ function tabProcs(d, el) {
     const k = S.procSort;
     ps.sort((a, b) => { const va = a[k] ?? -1, vb = b[k] ?? -1; const c = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb), "tr"); return S.procDesc ? -c : c; });
     $("#ptable").innerHTML = `<thead><tr>${cols.map(([c, l, n]) => `<th class="${n ? "num" : ""}" data-sort="${c}">${l}${S.procSort === c ? (S.procDesc ? " ↓" : " ↑") : ""}</th>`).join("")}<th></th></tr></thead>
-      <tbody>${ps.map(p => `<tr><td title="${esc(p.path || "")}">${esc(p.name)}</td><td class="num">${p.pid}</td><td class="num">${p.cpu ?? ""}</td><td class="num">${p.mem_mb}</td>
+      <tbody>${ps.map(p => `<tr><td title="${esc(p.path || "")}">${esc(p.name)}</td><td class="num">${num(p.pid)}</td><td class="num">${num(p.cpu) ?? ""}</td><td class="num">${num(p.mem_mb)}</td>
         <td class="muted">${esc((p.user || "").split("\\").pop())}</td><td class="muted">${esc(p.start || "")}</td>
-        <td><button class="small danger" data-kill="${p.pid}" data-n="${esc(p.name)}">Kapat</button></td></tr>`).join("")}</tbody>`;
+        <td><button class="small danger" data-kill="${num(p.pid)}" data-n="${esc(p.name)}">Kapat</button></td></tr>`).join("")}</tbody>`;
     $$("#ptable [data-sort]").forEach(th => th.onclick = () => { if (S.procSort === th.dataset.sort) S.procDesc = !S.procDesc; else { S.procSort = th.dataset.sort; S.procDesc = true; } render(); });
     $$("#ptable [data-kill]").forEach(b => b.onclick = () => killPid(d, +b.dataset.kill, b.dataset.n));
     $("#pcount").textContent = `${ps.length} / ${(d.processes || []).length} işlem`;
   };
   el.innerHTML = `<div class="panel"><h3>Açık pencereler (kullanıcının gördüğü programlar)</h3>
       ${wins.length ? `<table><thead><tr><th>Program</th><th>Pencere başlığı</th><th class="num">PID</th><th></th></tr></thead><tbody>
-      ${wins.map(w => `<tr><td><b>${esc(w.app || w.name)}</b> <span class="muted">${esc(w.name)}</span></td><td>${esc(w.title)}</td><td class="num">${w.pid}</td>
-        <td><button class="small danger" data-wkill="${w.pid}" data-n="${esc(w.app || w.name)}">Kapat</button></td></tr>`).join("")}</tbody></table>`
+      ${wins.map(w => `<tr><td><b>${esc(w.app || w.name)}</b> <span class="muted">${esc(w.name)}</span></td><td>${esc(w.title)}</td><td class="num">${num(w.pid)}</td>
+        <td><button class="small danger" data-wkill="${num(w.pid)}" data-n="${esc(w.app || w.name)}">Kapat</button></td></tr>`).join("")}</tbody></table>`
       : '<div class="muted">Kullanıcı oturumu açık değil ya da izleyici çalışmıyor.</div>'}</div>
     <div class="panel"><div class="toolbar"><h3 style="margin:0">Tüm işlemler</h3><input type="search" id="pq" placeholder="Filtrele…" value="${esc(S.procQ)}"><span class="muted" id="pcount"></span></div>
       <div class="scroll"><table id="ptable"></table></div></div>`;
