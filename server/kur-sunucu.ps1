@@ -61,10 +61,26 @@ Copy-Item -LiteralPath (Join-Path $src 'server\server.py') -Destination (Join-Pa
 Copy-Item -LiteralPath (Join-Path $src 'server\static\index.html') -Destination (Join-Path $dest 'server\static') -Force
 Get-ChildItem -LiteralPath (Join-Path $src 'agent') -File | Copy-Item -Destination (Join-Path $dest 'agent') -Force
 
-# Eski kurulumdan (proje klasöründe) kalan şifre/veritabanı varsa taşı, böylece şifre ve geçmiş korunur.
-foreach ($f in 'config.json', 'lenovo_control.db') {
-    $old = Join-Path $src "server\$f"
-    if ((Test-Path $old) -and -not (Test-Path (Join-Path $data $f))) { Copy-Item -LiteralPath $old -Destination $data }
+# Proje klasöründe (BASLAT.bat ile elle çalıştırmadan) kalan şifre/veritabanı varsa korumalı klasöre TAŞI:
+# şifre ve geçmiş korunur, herkesin okuyabildiği yerde kopya kalmaz.
+$migrate = @('config.json', 'lenovo_control.db', 'lenovo_control.db-wal', 'lenovo_control.db-shm', 'server.log')
+if (-not (Test-Path (Join-Path $data 'config.json'))) {
+    foreach ($f in $migrate) {
+        $old = Join-Path $src "server\$f"
+        if (-not (Test-Path -LiteralPath $old)) { continue }
+        try {
+            Move-Item -LiteralPath $old -Destination (Join-Path $data $f) -Force
+        } catch {
+            Say "UYARI: $old taşınamadı ($($_.Exception.Message)). BASLAT.bat penceresi açıksa kapatıp betiği yeniden çalıştırın." Yellow
+        }
+    }
+} else {
+    foreach ($f in $migrate) {
+        $old = Join-Path $src "server\$f"
+        if (Test-Path -LiteralPath $old) {
+            Say "UYARI: $old hâlâ proje klasöründe ve herkes okuyabilir. Kurulu sunucu bunu kullanmıyor; silebilirsiniz." Yellow
+        }
+    }
 }
 
 # --- izinler (SID: dil bağımsız)
