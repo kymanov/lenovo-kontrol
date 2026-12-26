@@ -407,7 +407,8 @@ $htmlPath = Join-Path $Out 'rapor.html'
 [IO.File]::WriteAllText($htmlPath, $html, (New-Object Text.UTF8Encoding $true))
 
 $csv = Join-Path $Base 'envanter.csv'
-$q = { param($v) '"' + ("$v" -replace '"', '""') + '"' }
+# Excel formül enjeksiyonunu önle: = + - @ ile başlayan alanlar metin olarak kalsın, kontrol karakterleri atılsın
+$q = { param($v) $s = ("$v" -replace '[\x00-\x1F\x7F]', ' '); if ($s -match '^\s*[=+\-@]') { $s = "'" + $s }; '"' + ($s -replace '"', '""') + '"' }
 if (-not (Test-Path $csv)) { [IO.File]::WriteAllText($csv, "Tarih;Etiket;Model;SeriNo;Sonuc;RAM_GB;Disk;SSD_Omur;Pil_Saglik;CPU_Puan;Max_Sicaklik;Sorunlar`r`n", (New-Object Text.UTF8Encoding $true)) }
 $line = @((Get-Date -Format 'yyyy-MM-dd HH:mm'), $Etiket, $Model, $Serial, $verdict, $G.RamGB, $G.DiskText, $G.SsdLife, $G.BatHealth, $G.CpuScore, $G.MaxTemp, (($fails + $warns | ForEach-Object { $_.Ad }) -join ', ')) | ForEach-Object { & $q $_ }
 [IO.File]::AppendAllText($csv, ($line -join ';') + "`r`n", (New-Object Text.UTF8Encoding $false))

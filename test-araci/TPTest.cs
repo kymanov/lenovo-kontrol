@@ -1031,7 +1031,8 @@ namespace TPTest
         readonly Label res;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly Stopwatch sw = new Stopwatch();
-        readonly string path = Path.Combine(Path.GetTempPath(), "tptest_mikrofon.wav");
+        // Tahmin edilemeyen ad: önceden yerleştirilmiş bağlantı/dosya üzerine yazılamasın; pencere kapanınca silinir
+        readonly string path = Path.Combine(Path.GetTempPath(), "tptest_mic_" + Guid.NewGuid().ToString("N") + ".wav");
         double peak = -1, rms = -1;
 
         public MicForm() : base("Mikrofon testi", 560, 250, false)
@@ -1052,13 +1053,14 @@ namespace TPTest
             }
             timer.Interval = 100;
             timer.Tick += delegate(object o, EventArgs ev) { OnTick(); };
-            FormClosed += delegate(object o, FormClosedEventArgs ev) { timer.Stop(); Audio.Mci("close tprec"); Audio.StopPlay(); };
+            FormClosed += delegate(object o, FormClosedEventArgs ev) { timer.Stop(); Audio.Mci("close tprec"); Audio.StopPlay(); try { File.Delete(path); } catch { } };
         }
 
         void StartRec()
         {
             Audio.StopPlay();
-            try { if (File.Exists(path)) File.Delete(path); } catch { }
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch { res.Text = "Eski kayıt silinemedi, kayıt başlatılmadı."; res.ForeColor = Red; return; }
             if (!Audio.StartRecord()) { res.Text = "Kayıt başlatılamadı (mikrofon kullanılamıyor)."; res.ForeColor = Red; return; }
             rec.Enabled = false;
             replay.Enabled = false;
