@@ -154,3 +154,7 @@ Bu yazılım çalışanların kullandığı programları ve pencere başlıklar�
 - verilere yalnızca yetkili kişilerin erişmesini sağlayın.
 
 Gerekirse bir hukuk danışmanından görüş alın.
+
+## ThinkPad test aracı
+
+İkinci el ThinkPad'leri ve kendi bilgisayarlarınızı kapsamlı test etmek için ayrı bir araç: [test-araci/README.md](test-araci/README.md)

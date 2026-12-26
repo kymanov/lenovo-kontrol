@@ -2,6 +2,7 @@
 
 ## Şimdi
 - [ ] Ajanı önce 1 Windows PC'de dene (PowerShell burada test edilemedi), sonra 25 PC'ye yay
+- [ ] ThinkPad test aracını gerçek bir ThinkPad'de dene (C# derlemesi ve PowerShell burada çalıştırılamadı)
 
 ## Sonra
 
