@@ -5,6 +5,7 @@
 - [ ] ThinkPad test aracını gerçek bir ThinkPad'de dene (C# derlemesi ve PowerShell burada çalıştırılamadı)
 
 ## Sonra
+- [ ] KURULUM.bat penceresini Windows 11'de dene: sunucu kurulumu (Python indirme dahil), ajan kurma/kaldırma
 
 ## Bitti
 - [x] Sunucu (Python) + panel yaz

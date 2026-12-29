@@ -31,24 +31,24 @@
 
 ## 1. Ana bilgisayara sunucuyu kurma
 
-Gereken tek şey **Python 3.9+**. Ek paket gerekmez.
+Gereken tek şey **Python 3.7 veya sonrası** (hangi sürüm olursa olur). Ek paket gerekmez.
 
 ### Ana bilgisayar Windows ise (önerilen yol)
-1. Python'u **tüm kullanıcılar için** kurun:
-   - https://www.python.org/downloads/ kurulumunda *Customize installation* → **Install Python for all users** seçeneğini işaretleyin,
-   - ya da komut satırında `winget install Python.Python.3.12 --scope machine` çalıştırın.
+1. Python'u ayrıca kurmanız gerekmez. Kurulum betiği `Program Files` altında Python bulamazsa python.org'dan en yeni sürümü indirir, imzasının Python Software Foundation'a ait olduğunu doğrular ve "tüm kullanıcılar için" kurar. Bunun için internet bağlantısı gerekir.
 
-   Kurulum betiği yalnızca `Program Files` altındaki Python'u kabul eder. Sunucu servis hesabıyla çalıştığı için kullanıcı klasöründeki bir Python, o kullanıcıya yetki yükseltme yolu açardı.
+   Betik yalnızca `Program Files` altındaki Python'u kabul eder. Sunucu servis hesabıyla çalıştığı için kullanıcı klasöründeki bir Python, o kullanıcıya yetki yükseltme yolu açardı. Windows 11'deki `python` kısayolu (Microsoft Store'a yönlendiren sahte `python.exe`) Python sayılmaz.
 2. Projeyi GitHub'dan indirip (*Code → Download ZIP*) herhangi bir klasöre açın.
-3. `server\KUR-SUNUCU.bat` → sağ tık → **Yönetici olarak çalıştır**. Betik şunları yapar:
+3. Klasördeki **`KURULUM.bat`** dosyasına çift tıklayın, yönetici iznini onaylayın ve *Ana bilgisayar* sekmesinde **Sunucuyu kur / güncelle** düğmesine basın. (Penceresiz kurulum için: `server\KUR-SUNUCU.bat` → sağ tık → **Yönetici olarak çalıştır**.) Kurulum şunları yapar:
    - dosyaları `C:\Program Files\LenovoKontrol` klasörüne kopyalar; bu klasörü normal kullanıcılar değiştiremez,
    - şifreyi, ajan anahtarını ve veritabanını yalnızca yöneticilerin okuyabildiği `...\LenovoKontrol\data` klasöründe tutar,
    - sunucuyu, bilgisayar açılınca düşük yetkili **LOCAL SERVICE** hesabıyla başlatır,
    - güvenlik duvarında 8765 portunu yalnızca yerel ağa ve *Özel/Etki alanı* ağlarına açar (ağınız "Genel" görünüyorsa uyarır),
-   - panel adresini ve şifresini ekrana yazar.
+   - panel adresini ve şifresini gösterir.
 4. Tarayıcıda panel adresini açın.
 
-Güncellemek için yeni sürümü indirip `KUR-SUNUCU.bat`'ı yeniden çalıştırın; kurulu sunucunun şifresi ve verileri (`data` klasörü) korunur. `BASLAT.bat` denemesinden kalan şifre ve veriler ise bilerek içeri alınmaz.
+Aynı pencerenin diğer sekmelerinden bir bilgisayara ajan kurabilir ya da kaldırabilir, ThinkPad donanım testini başlatabilirsiniz.
+
+Güncellemek için yeni sürümü indirip kurulumu yeniden çalıştırın; kurulu sunucunun şifresi ve verileri (`data` klasörü) korunur. `BASLAT.bat` denemesinden kalan şifre ve veriler ise bilerek içeri alınmaz.
 
 Kalıcı kurulum yerine elle denemek isterseniz `server\BASLAT.bat` dosyasına çift tıklayın. Sunucu, pencere açık kaldığı sürece çalışır.
 Sunucu günlüğü: `C:\Program Files\LenovoKontrol\data\server.log`

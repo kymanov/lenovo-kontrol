@@ -1,4 +1,4 @@
-﻿﻿# Lenovo Kontrol sunucusunu Windows ana bilgisayara kalıcı olarak kurar (KUR-SUNUCU.bat ile çalıştırın).
+﻿# Lenovo Kontrol sunucusunu Windows ana bilgisayara kalıcı olarak kurar (KUR-SUNUCU.bat ile çalıştırın).
 #  - Dosyaları kullanıcıların değiştiremeyeceği  C:\Program Files\LenovoKontrol  klasörüne kopyalar
 #  - Şifre/anahtar/veritabanını yalnızca yöneticilerin okuyabildiği  ...\data  klasöründe tutar
 #  - Sunucuyu düşük yetkili LOCAL SERVICE hesabıyla, bilgisayar açılınca başlatır
@@ -16,34 +16,18 @@ $src = Split-Path -Parent $PSScriptRoot          # proje kökü (server ve agent
 $dest = Join-Path $env:ProgramFiles 'LenovoKontrol'
 $data = Join-Path $dest 'data'
 
-# --- Python: yalnızca "tüm kullanıcılar için" (Program Files altına) kurulmuş olanı kabul et.
+# --- Python: yalnızca "tüm kullanıcılar için" (Program Files altına) kurulmuş olanı kabul et; yoksa python.org'dan indirip kur.
 #     Kullanıcı klasöründeki bir Python'u servis hesabıyla çalıştırmak, o kullanıcının yetki yükseltmesine kapı açar.
-$python = $null
-$probe = 'import sys; print(sys.executable)'
-$protected = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
-foreach ($try in @(@('py', '-3', '-c', $probe), @('python', '-c', $probe), @('python3', '-c', $probe))) {
-    if (-not (Get-Command $try[0] -ErrorAction SilentlyContinue)) { continue }
-    try {
-        $ErrorActionPreference = 'Continue'
-        $out = & $try[0] $try[1..($try.Count - 1)] 2>$null | Select-Object -First 1
-    } catch { $out = $null } finally { $ErrorActionPreference = 'Stop' }
-    if (-not $out) { continue }
-    $out = $out.Trim()
-    if ((Test-Path $out) -and ($protected | Where-Object { $out.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) })) { $python = $out; break }
-}
+#     3.7 ve sonrası her sürüm olur.
+. (Join-Path $PSScriptRoot 'python-kur.ps1')
+$python = Get-SafePython
 if (-not $python) {
-    $pf = Get-ChildItem -Path $protected -Filter 'Python3*' -Directory -ErrorAction SilentlyContinue |
-        ForEach-Object { Join-Path $_.FullName 'python.exe' } | Where-Object { Test-Path $_ } | Sort-Object -Descending | Select-Object -First 1
-    if ($pf) { $python = $pf }
-}
-if (-not $python) {
-    Say 'Program Files altında kurulu bir Python bulunamadı.' Red
-    Say 'Python''u "tüm kullanıcılar için" kurun:' Yellow
+    Say 'Python kurulamadı. Elle kurun, sonra bu betiği yeniden çalıştırın:' Red
     Say '  - python.org kurulumunda "Customize installation" > "Install Python for all users" seçin, ya da' Yellow
-    Say '  - komut satırında:  winget install Python.Python.3.12 --scope machine' Yellow
+    Say '  - komut satırında:  winget install Python.Python.3.13 --scope machine' Yellow
     exit 1
 }
-Say "Python: $python ($(& $python -c "import sys; print('%d.%d' % sys.version_info[:2])"))" Green
+Say "Python: $python ($(& $python -c "import sys; print('%d.%d.%d' % sys.version_info[:3])"))" Green
 
 # --- eski görevi durdur
 $task = 'LenovoKontrol Sunucu'

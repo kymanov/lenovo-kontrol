@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lenovo Kontrol - ana bilgisayar sunucusu.
 
-Ek kütüphane gerektirmez (yalnızca Python 3.9+ standart kütüphanesi).
+Ek kütüphane gerektirmez (yalnızca Python 3.7+ standart kütüphanesi).
 
     python3 server.py                 # varsayılan: 0.0.0.0:8765
     python3 server.py --port 9000
