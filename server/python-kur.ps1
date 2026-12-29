@@ -16,11 +16,15 @@ function Get-PythonVersion([string]$exe) {
     return $null
 }
 
-function Get-PythonCandidates {
+# -AnyLocation yoksa kullanıcının değiştirebildiği kaynaklara (HKCU, PATH, py başlatıcısı) hiç bakılmaz:
+# yönetici olarak çalışırken oradaki bir program çalıştırılmamalı.
+function Get-PythonCandidates([switch]$AnyLocation) {
     $ErrorActionPreference = 'Continue'
     $list = New-Object System.Collections.Generic.List[string]
     # Resmi kurulumların kaydı (PEP 514)
-    foreach ($root in 'HKLM:\SOFTWARE\Python\PythonCore', 'HKLM:\SOFTWARE\WOW6432Node\Python\PythonCore', 'HKCU:\SOFTWARE\Python\PythonCore') {
+    $roots = @('HKLM:\SOFTWARE\Python\PythonCore', 'HKLM:\SOFTWARE\WOW6432Node\Python\PythonCore')
+    if ($AnyLocation) { $roots += 'HKCU:\SOFTWARE\Python\PythonCore' }
+    foreach ($root in $roots) {
         foreach ($k in @(Get-ChildItem -Path $root -ErrorAction SilentlyContinue)) {
             $ip = Get-ItemProperty -Path (Join-Path $k.PSPath 'InstallPath') -ErrorAction SilentlyContinue
             if (-not $ip) { continue }
@@ -29,21 +33,25 @@ function Get-PythonCandidates {
         }
     }
     # Bilinen kurulum klasörleri
-    $dirs = @($env:ProgramFiles, $env:ProgramW6432, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs\Python')) | Where-Object { $_ }
+    $dirs = @($env:ProgramFiles, $env:ProgramW6432, ${env:ProgramFiles(x86)})
+    if ($AnyLocation) { $dirs += Join-Path $env:LOCALAPPDATA 'Programs\Python' }
+    $dirs = @($dirs | Where-Object { $_ })
     foreach ($d in $dirs) {
         foreach ($sub in @(Get-ChildItem -Path $d -Directory -Filter 'Python*' -ErrorAction SilentlyContinue)) {
             $list.Add((Join-Path $sub.FullName 'python.exe'))
         }
     }
     # py başlatıcısının bildiği sürümler ve PATH
-    if (Get-Command py -ErrorAction SilentlyContinue) {
+    if ($AnyLocation -and (Get-Command py -ErrorAction SilentlyContinue)) {
         try {
             foreach ($line in @(& py -0p 2>$null)) {
                 if ("$line" -match '([A-Za-z]:\\.*?python[w]?\.exe)\s*$') { $list.Add($Matches[1]) }
             }
         } catch { }
     }
-    foreach ($c in @(Get-Command python, python3 -CommandType Application -All -ErrorAction SilentlyContinue)) { $list.Add([string]$c.Path) }
+    if ($AnyLocation) {
+        foreach ($c in @(Get-Command python, python3 -CommandType Application -All -ErrorAction SilentlyContinue)) { $list.Add([string]$c.Path) }
+    }
 
     $seen = @{}
     foreach ($p in $list) {
@@ -67,7 +75,7 @@ function Test-ProtectedPath([string]$p) {
 # sunucu servis hesabıyla çalıştığı için kullanıcı klasöründeki bir Python yetki yükseltmeye kapı açar.
 function Find-Python([switch]$AnyLocation) {
     $best = $null; $bestV = $null
-    foreach ($c in @(Get-PythonCandidates)) {
+    foreach ($c in @(Get-PythonCandidates -AnyLocation:$AnyLocation)) {
         if ($c -match '\\WindowsApps\\' -and -not $AnyLocation) { continue }
         if (-not $AnyLocation -and -not (Test-ProtectedPath $c)) { continue }
         $v = Get-PythonVersion $c
@@ -105,10 +113,13 @@ function Install-Python {
     Write-Host 'Python, python.org''dan indiriliyor...' -ForegroundColor Yellow
     $url = Get-PythonInstallerUrl
     if (-not $url) { Write-Host 'python.org''a ulaşılamadı; internet bağlantısını kontrol edin.' -ForegroundColor Red; return $false }
-    $dir = Join-Path $env:TEMP ('lk-python-' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    # Yalnızca SYSTEM ve yöneticilerin erişebildiği klasöre indir: imza denetimi ile çalıştırma arasında dosya değiştirilemesin
+    $dir = Join-Path $env:ProgramFiles ('lk-python-' + [guid]::NewGuid().ToString('N'))
     $file = Join-Path $dir ([IO.Path]::GetFileName($url))
     try {
+        $acl = New-Object Security.AccessControl.DirectorySecurity
+        $acl.SetSecurityDescriptorSddlForm('O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')
+        [void][IO.Directory]::CreateDirectory($dir, $acl)
         Write-Host "  $url"
         Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file -TimeoutSec 900
         # Yalnızca Python Software Foundation imzalı dosyayı çalıştır

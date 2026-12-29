@@ -4,9 +4,16 @@
 param(
     [string]$Server,
     [string]$Token,
-    [string]$TeamViewerPassword
+    [string]$TeamViewerPassword,
+    [switch]$SecretsFromEnv      # kurulum penceresi: anahtar ve parola komut satırında görünmesin diye ortam değişkeniyle gelir
 )
 $ErrorActionPreference = 'Stop'
+if ($SecretsFromEnv) {
+    $Token = $env:LK_AGENT_TOKEN
+    $TeamViewerPassword = $env:LK_TV_PASSWORD
+    Remove-Item Env:LK_AGENT_TOKEN -ErrorAction SilentlyContinue
+    Remove-Item Env:LK_TV_PASSWORD -ErrorAction SilentlyContinue
+}
 
 function Say($m, $c = 'Gray') { Write-Host $m -ForegroundColor $c }
 

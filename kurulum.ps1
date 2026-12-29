@@ -285,7 +285,7 @@ function Set-Busy([bool]$busy, [string]$text) {
 
 # ---------------------------------------------------------------- betik çalıştırma
 
-function Start-Script([string]$title, [string]$file, [string[]]$arguments, [scriptblock]$onDone) {
+function Start-Script([string]$title, [string]$file, [string[]]$arguments, [scriptblock]$onDone, [hashtable]$secrets = @{}) {
     if ($script:job) { return }
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = Join-Path $PSHOME 'powershell.exe'
@@ -293,6 +293,8 @@ function Start-Script([string]$title, [string]$file, [string[]]$arguments, [scri
     $psi.WorkingDirectory = Split-Path -Parent $file
     $psi.UseShellExecute = $false
     $psi.CreateNoWindow = $true
+    # Gizli değerler komut satırında (işlem listesinde) görünmesin: yalnızca alt işlemin ortamına yazılır
+    foreach ($k in $secrets.Keys) { $psi.EnvironmentVariables[$k] = [string]$secrets[$k] }
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
     $enc = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::InstalledUICulture.TextInfo.OEMCodePage)
@@ -402,9 +404,10 @@ $btnTry.Add_Click({
 $btnAgent.Add_Click({
     $a = Get-AgentInput
     if (-not $a) { return }
-    $arguments = @('-Server', (Format-Argument $a.Url), '-Token', (Format-Argument $a.Token))
-    if ($txtTv.Text) { $arguments += @('-TeamViewerPassword', (Format-Argument $txtTv.Text)) }
-    Start-Script 'Ajan kurulumu' $AgentInstall $arguments {
+    $arguments = @('-Server', (Format-Argument $a.Url), '-SecretsFromEnv')
+    $secrets = @{ LK_AGENT_TOKEN = $a.Token }
+    if ($txtTv.Text) { $secrets.LK_TV_PASSWORD = $txtTv.Text }
+    Start-Script -title 'Ajan kurulumu' -file $AgentInstall -arguments $arguments -secrets $secrets -onDone {
         param($code)
         $txtTv.Clear()
         Update-AgentStatus
